@@ -1,0 +1,6 @@
+# The reporter arm of the circuit.
+Gene R is activated by protein X.
+
+Gene R.
+Gene X.  # declared after the edge that names it
+Reporter R.

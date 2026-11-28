@@ -1,0 +1,6 @@
+duration = 8.0
+step = 0.02
+# Steps (h) of the zero-order hold runs that the demo compares with Tsit5.
+comparison_steps = [0.02, 0.1, 0.25]
+# Any state absent from [initial] starts at zero.
+[initial]

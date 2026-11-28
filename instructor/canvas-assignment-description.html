@@ -1,0 +1,139 @@
+<!--
+INSTRUCTOR-FACING CANVAS COPY
+
+Publish the draft GitHub release practicum-cheme-4800-5800-2026.1 of
+varnerlab/CHEME-4800-5800-Practicum-Fall-2026 before posting this description.
+Keep the inline styles: they carry the code colors and gray backgrounds into Canvas.
+
+1. Open this file in a web browser; it renders as a page.
+2. Select the rendered page (Command+A on macOS or Ctrl+A on Windows).
+3. Copy it, then paste it into the ordinary Canvas assignment description box.
+4. Preview the Canvas assignment and verify the release link before publishing.
+-->
+
+<h2>Practicum: Compile and tune a cell-free gene circuit</h2>
+
+<p>
+  <strong>Release:</strong> Saturday, November 28, 2026<br>
+  <strong>Deadline:</strong> Saturday, December 19, 2026, at 11:59 PM ET<br>
+  <strong>Maximum score:</strong> 4 points
+</p>
+
+<p>
+  A synthetic biology startup produces gene-expression circuits in cell-free
+  reactions. The design team wants to show how feedback changes the signal from
+  a fluorescent reporter, but no one knows how strong the new feedback edge is.
+  You will write a model generation system that reads a circuit and its
+  parameters, generates the Julia code for the controls of the circuit,
+  simulates the circuit with a zero-order hold, and tunes the feedback edge to
+  plate-reader measurements with simulated annealing. CHEME 5800 students also
+  write a front end that translates circuits written as plain sentences into
+  TOML.
+</p>
+
+<h3>Download</h3>
+
+<ul>
+  <li>
+    <a href="https://github.com/varnerlab/CHEME-4800-5800-Practicum-Fall-2026/releases/tag/practicum-cheme-4800-5800-2026.1">
+      Download the practicum release
+    </a>
+  </li>
+</ul>
+
+<p>
+  On the release page, scroll to <strong>Assets</strong>, select
+  <strong>Source code (zip)</strong>, and extract the ZIP completely before you
+  begin. The <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">README.md</code> file in the extracted folder links the
+  handout for each course: <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">4800/README.md</code> for CHEME 4800 and
+  <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">5800/README.md</code> for CHEME 5800. In CHEME 5800, change
+  <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">TRACK.txt</code> from <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">4800</code> to <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">5800</code>.
+</p>
+
+<p>
+  The handout explains every part and question, and <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">RUBRIC.md</code> gives the
+  grading rubric. The practicum is supported with Julia 1.12.7.
+</p>
+
+<h3>What to do</h3>
+
+<ul>
+  <li>
+    CHEME 4800: complete the functions in <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">src/Standard.jl</code> for Parts 1
+    to 3, and answer the four questions in <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">responses/Standard.md</code>.
+  </li>
+  <li>
+    CHEME 5800: complete the same functions in <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">src/Standard.jl</code>,
+    complete the three functions in <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">src/Advanced.jl</code> for Part 4, and
+    answer the four questions in <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">responses/Advanced.md</code>.
+  </li>
+</ul>
+
+<p>
+  The starter code is unfinished, so every check fails at first. Do not edit the
+  supplied code, data, checks, or checker to make unfinished code appear to pass.
+</p>
+
+<h3>Check your work</h3>
+
+<p>
+  In VS Code, open the extracted folder, which contains <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">Project.toml</code>,
+  <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">README.md</code>, and <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">check_submission.jl</code>. Open a terminal
+  in that folder and run:
+</p>
+
+<pre style="display: block; padding: 10px; margin: 0 0 10px; color: #333333; background-color: #f5f5f5; border: 1px solid #cccccc; border-radius: 4px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 13px; line-height: 1.5; white-space: pre-wrap;"><code style="color: #333333; background-color: #f5f5f5; padding: 0; font-family: inherit; font-size: inherit;">julia --startup-file=no --project=. -e 'using Pkg; Pkg.instantiate()'
+julia --startup-file=no --project=. check_submission.jl</code></pre>
+
+<p>
+  The first command installs the packages; run it once. The second command runs
+  the checker, which writes <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">results/Report.md</code>. The report lists the
+  checks for each part and the percentage of the code that is complete. The
+  first run takes a few minutes while Julia compiles the packages. Once every
+  check passes, the checker also runs the demo, and the report gives the numbers
+  for Questions 1 to 3. The handout gives the steps for Question 4.
+</p>
+
+<p>
+  The checker does <strong>not</strong> upload anything to Canvas. The teaching
+  team grades the written answers.
+</p>
+
+<h3>Submit to Canvas</h3>
+
+<ol>
+  <li>
+    Run the checker again after you write your answers. When the code is
+    complete, the demo runs, and every answer is present, <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">MANIFEST.txt</code>
+    contains the line <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">Ready: true</code>.
+  </li>
+  <li>
+    ZIP the whole practicum folder, including <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">results/</code> and
+    <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">MANIFEST.txt</code>.
+  </li>
+  <li>Upload the ZIP file to this Canvas assignment by the deadline.</li>
+</ol>
+
+<p>
+  If you cannot finish every part, submit your current work. The rubric gives
+  partial credit for incomplete code.
+</p>
+
+<h3>Revisions</h3>
+
+<p>
+  You may submit early. The teaching team grades the submissions each night,
+  so you can see your score and revise before the deadline. To revise, return
+  to this assignment, select <strong>New Attempt</strong>, and upload the
+  revised ZIP by December 19 at 11:59 PM ET. The teaching team keeps the
+  highest score.
+</p>
+
+<h3>Collaboration and academic integrity</h3>
+
+<p>
+  Submit independent work. You may discuss the practicum with classmates, but
+  you may not share code or solutions directly. You may use Julia
+  documentation, AI tools, and internet resources, but you remain responsible
+  for understanding and explaining everything you submit.
+</p>

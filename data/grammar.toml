@@ -1,0 +1,50 @@
+# The grammar of the CHEME 5800 text front end, as a parse table. Each
+# production says: when the parser expects `symbol` and the next token has the
+# kind `lookahead`, replace `symbol` with the symbols in `expand`. Token kinds
+# are upper case; grammar symbols are capitalized words.
+start = "Statement"
+
+[[productions]]
+symbol = "Statement"
+lookahead = "GENE"
+expand = ["GENE", "NAME", "GeneTail"]
+
+[[productions]]
+symbol = "Statement"
+lookahead = "REPORTER"
+expand = ["REPORTER", "NAME", "PERIOD"]
+
+[[productions]]
+symbol = "Statement"
+lookahead = "PROTEIN"
+expand = ["PROTEIN", "NAME", "Verb", "GENE", "NAME", "PERIOD"]
+
+[[productions]]
+symbol = "GeneTail"
+lookahead = "PERIOD"
+expand = ["PERIOD"]
+
+[[productions]]
+symbol = "GeneTail"
+lookahead = "IS"
+expand = ["IS", "Passive", "BY", "PROTEIN", "NAME", "PERIOD"]
+
+[[productions]]
+symbol = "Verb"
+lookahead = "ACTIVATES"
+expand = ["ACTIVATES"]
+
+[[productions]]
+symbol = "Verb"
+lookahead = "REPRESSES"
+expand = ["REPRESSES"]
+
+[[productions]]
+symbol = "Passive"
+lookahead = "ACTIVATED"
+expand = ["ACTIVATED"]
+
+[[productions]]
+symbol = "Passive"
+lookahead = "REPRESSED"
+expand = ["REPRESSED"]

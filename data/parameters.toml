@@ -1,0 +1,91 @@
+# Cell-free parameters. See README.md in this directory for the model, the units,
+# and the valid range of every field.
+#
+# Unless a comment says otherwise, the values are the characteristic cell-free
+# values of Adhikari et al. (2020), Table 1. The reactions in that study ran at
+# 29 C in an E. coli extract.
+
+# The half-life of translation activity (h). A cell-free reaction loses the
+# ability to translate over time; this is the fitted value for P70a-deGFP.
+translation_half_life = 4.0
+
+[parameters]
+temperature = 302.15                            # reaction temperature (K), 29 C
+rnap_concentration = 75.0                       # RNA polymerase (nM), from 0.06-0.075 uM
+ribosome_concentration = 2300.0                 # ribosomes (nM), the study's upper bound of 2.3 uM
+transcription_elongation_rate = 30.0            # RNA polymerase elongation rate (nt/s), from 12-30
+translation_elongation_rate = 2.0               # ribosome elongation rate (aa/s), from 1-2
+transcription_initiation_time_constant = 22.0   # time to start transcription (s), McClure (1980)
+translation_initiation_time_constant = 1.5      # time to start translation (s), fitted in the study
+transcription_saturation_constant = 36.0        # K_X (nM), from 0.036 uM
+translation_saturation_constant = 483130.0      # K_L (nM), from the fitted 483.13 uM
+average_polysome_number = 10.0                  # ribosomes on each transcript, fitted in the study
+characteristic_length_of_gene_in_nt = 1000.0    # characteristic gene length (nt), a typical bacterial gene
+characteristic_length_of_protein_in_aa = 330.0  # characteristic protein length (aa), a typical bacterial protein
+
+# Each gene carries the length of a gene and a protein from the study, and the
+# plasmid concentration the study used for its single-gene circuit. The leak
+# Gibbs energy sets how often the gene transcribes with no regulator bound: 0.5
+# kJ/mol gives a control variable of 0.45, and 5.5 kJ/mol gives 0.10.
+[genes.X]
+gene_concentration = 5.0        # plasmid carrying the gene (nM)
+length_of_gene_in_nt = 850.0    # length of the gene (nt), the study's cI-ssrA
+length_of_protein_in_aa = 248.0 # length of the protein (aa), the study's cI-ssrA
+leak_dG = 0.5                   # Gibbs energy of the leak state (kJ/mol)
+mrna_decay = 3.75               # mRNA degradation rate constant (1/h, greater than zero), the study's default
+protein_decay = 0.5             # protein degradation rate constant (1/h, greater than zero), from 0.462-1.89
+
+[genes.Y]
+gene_concentration = 5.0        # plasmid carrying the gene (nM)
+length_of_gene_in_nt = 811.0    # length of the gene (nt), the study's sigma-28
+length_of_protein_in_aa = 240.0 # length of the protein (aa), the study's sigma-28
+leak_dG = 5.5                   # Gibbs energy of the leak state (kJ/mol)
+mrna_decay = 3.75               # mRNA degradation rate constant (1/h, greater than zero), the study's default
+protein_decay = 0.7             # protein degradation rate constant (1/h, greater than zero), from 0.462-1.89
+
+[genes.R]
+gene_concentration = 5.0        # plasmid carrying the gene (nM)
+length_of_gene_in_nt = 782.0    # length of the gene (nt), the study's deGFP
+length_of_protein_in_aa = 237.0 # length of the protein (aa), the study's deGFP
+leak_dG = 5.5                   # Gibbs energy of the leak state (kJ/mol)
+mrna_decay = 3.75               # mRNA degradation rate constant (1/h, greater than zero), the study's default
+protein_decay = 1.0             # protein degradation rate constant (1/h, greater than zero), from 0.462-1.89
+
+# Each edge becomes one promoter state of its target gene. The Gibbs energy sets
+# the weight of that state, and the half-binding level is the concentration of
+# the regulator at which its bound fraction is one half. Protein in these circuits
+# reaches about 20 uM, so the half-binding levels sit in that range; every
+# Gibbs energy is inside the range the study reports, -27.67 to 46.57 kJ/mol.
+[[edges]]
+source = "X"
+target = "Y"
+effect = "activates"
+dG = -1.75      # Gibbs energy of the state with protein X bound (kJ/mol)
+K = 4000.0      # half-binding level of protein X (nM)
+n = 1.0         # binding order
+
+[[edges]]
+source = "X"
+target = "R"
+effect = "activates"
+dG = -3.5       # Gibbs energy of the state with protein X bound (kJ/mol)
+K = 10000.0     # half-binding level of protein X (nM)
+n = 1.0         # binding order
+
+# Untuned starting values. Part 3 fits dG and K of this edge to the measurements.
+[[edges]]
+source = "Y"
+target = "X"
+effect = "represses"
+dG = -3.0       # Gibbs energy of the state with protein Y bound (kJ/mol)
+K = 3000.0      # half-binding level of protein Y (nM)
+n = 1.0         # binding order
+
+# Used by Question 4, where protein R represses its own gene.
+[[edges]]
+source = "R"
+target = "R"
+effect = "represses"
+dG = -3.5       # Gibbs energy of the state with protein R bound (kJ/mol)
+K = 5000.0      # half-binding level of protein R (nM)
+n = 1.0         # binding order

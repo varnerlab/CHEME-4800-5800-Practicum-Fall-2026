@@ -1,0 +1,7 @@
+# The parameters for these edges are in parameters.toml.
+Gene X.
+Gene Y.
+Gene R.
+Reporter R.
+Protein X activates gene Y.
+Gene R is activated by protein X.

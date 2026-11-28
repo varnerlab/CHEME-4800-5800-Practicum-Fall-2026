@@ -1,0 +1,18 @@
+# Simulated annealing settings and the edge that Part 3 fits. The starting values
+# of the edge come from parameters.toml.
+[annealing]
+initial_temperature = 0.5   # T0
+final_temperature = 1.0e-4  # stop when T falls below this
+cooling_factor = 0.9        # T <- cooling_factor * T
+candidates = 20             # candidates tried at each temperature
+step_size = 0.25            # eta: candidate = current + eta * randn, in (dG, log10 K)
+seed = 1                    # seed of the random number generator
+
+[fit]
+source = "Y"
+target = "X"
+effect = "represses"
+dG_lower = -12.0   # kJ/mol
+dG_upper = -1.0
+K_lower = 100.0    # nM
+K_upper = 10000.0
