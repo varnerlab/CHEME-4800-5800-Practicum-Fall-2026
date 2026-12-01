@@ -14,15 +14,18 @@
 
 \begin{frame}{A Model Generation System}
   A synthetic biology startup produces gene-expression circuits in cell-free
-  reactions. Write a \textbf{\ink{model generation system}} that reads a
-  circuit and its parameters, generates the Julia code for the controls of
-  the circuit, and simulates the circuit.
+  reactions. The design team wants to show a client how feedback changes the
+  signal from a fluorescent reporter. Write a
+  \textbf{\ink{model generation system}} that reads a circuit and its
+  parameters, generates the Julia code for the control variables (the
+  probability that each gene's promoter can transcribe), and simulates the
+  circuit.
 
   \vspace{0.35em}
   \begin{itemize}\setlength{\itemsep}{0.25em}
     \item \hilite{Standard (CHEME 4800).} Complete nine functions in
       \texttt{src/Standard.jl}. Build the circuit model in Part 1, generate
-      the controls and simulate with a zero-order hold in Part 2, and tune
+      that code and simulate with a zero-order hold in Part 2, and tune
       the model to plate-reader measurements with simulated annealing in
       Part 3.
     \item \hilite{Advanced (CHEME 5800).} Complete the same nine functions,
@@ -30,10 +33,6 @@
       built on a queue and a stack, that translates circuits written as plain
       sentences into TOML.
   \end{itemize}
-
-  \vspace{0.3em}
-  Every number the model uses lives in a file in \texttt{data/}, never in the
-  code.
 \end{frame}
 
 \begin{frame}{Two Circuits}
@@ -56,13 +55,13 @@
 \begin{frame}{Zero-Order Hold}
   The balances of all mRNAs and proteins can be written exactly in state-space
   form. Over each time step, the zero-order hold keeps the state matrix and the
-  control variables at their values at the start of the step, and solves the
-  balances exactly.
+  control variables at their values at the start of the step.
 
   \vspace{0.85em}
-  \textbf{\ink{Compare with Tsit5.}} The demo simulates both circuits with your
-  zero-order hold at steps of 0.02, 0.1, and 0.25 h, and compares each result
-  with the supplied Tsit5 solver, a high-accuracy Runge--Kutta solver.
+  \textbf{\ink{Compare with Tsit5.}} Once every check passes, the checker runs
+  the demo, which simulates both circuits with your zero-order hold at steps of
+  0.02, 0.1, and 0.25 h, and compares each result with Tsit5, the supplied
+  high-accuracy Runge--Kutta solver.
 
   \vspace{0.85em}
   \textbf{\ink{Question 2.}} How does the largest reporter difference between
@@ -72,19 +71,19 @@
 
 \begin{frame}{Tune the Feedback Edge}
   The transcription and translation parameters come from the cell-free study of
-  Adhikari et al.\ (2020). The edge parameters depend on the circuit, so they
-  must be estimated for each new circuit.
+  Adhikari et al.\ (2020). The parameters of each edge, its Gibbs energy
+  \texttt{dG} and its half-binding level \texttt{K}, depend on the circuit, so
+  they must be estimated for each new circuit.
 
   \vspace{0.6em}
   \begin{itemize}\setlength{\itemsep}{0.55em}
-    \item \hilite{Loss.} For each plate-reader measurement of the reporter,
-      divide the difference between the simulated and measured reporter by the
+    \item \hilite{Loss.} For each plate-reader measurement of the reporter in
+      the feedback circuit, divide the difference between the simulated and measured reporter by the
       largest measurement, and square the result. The loss is the sum of these
       squares.
-    \item \hilite{Simulated annealing.} Search for the Gibbs energy
-      \texttt{dG} and the half-binding level \texttt{K} of the edge in which Y
-      represses X that give the smallest loss, within the bounds in
-      \texttt{estimation.toml}.
+    \item \hilite{Simulated annealing.} Search for the values of \texttt{dG}
+      and \texttt{K} of the edge in which Y represses X that give the smallest
+      loss, within the bounds in \texttt{estimation.toml}.
   \end{itemize}
 
   \vspace{0.6em}
@@ -94,11 +93,9 @@
 \end{frame}
 
 \begin{frame}{Negative Autoregulation}
-  Add the edge in which protein R represses gene R to a copy of the feedback
-  circuit, simulate the copy with your fitted parameters, and compare the
-  reporter peak of the copy with the peak of the feedback circuit. You will not
-  change any code, and \texttt{parameters.toml} already holds the parameters of
-  the new edge.
+  Copy the feedback circuit, and add the edge in which protein R represses
+  gene R. You will not change any code, and \texttt{parameters.toml} already
+  holds the parameters of the new edge.
 
   \vspace{0.6em}
   \begin{itemize}\setlength{\itemsep}{0.55em}
@@ -110,32 +107,37 @@
   \end{itemize}
 
   \vspace{0.6em}
+  Simulate the new circuit with your fitted parameters, and compare the
+  reporter peak of the new circuit with the peak of the feedback circuit.
+
+  \vspace{0.6em}
   \textbf{\ink{Question 4.}} How did the reporter peak change? Explain why.
 \end{frame}
 
 \begin{frame}{Expectations}
-  \vspace{0.55em}
-  \textbf{\ink{Grading.}} Both courses earn up to four points. For full credit,
+  \vspace{0.2em}
+  \textbf{\ink{Grading.}} The practicum is worth four points in both courses.
+  For full credit,
   pass every check so that the demo runs, and write four satisfactory answers
   that give the relevant numbers with units and explain the results. Incomplete
   code earns partial credit.
 
-  \vspace{0.95em}
+  \vspace{0.7em}
   \textbf{\ink{Collaboration and AI.}} Discuss the practicum with classmates,
   and use AI tools as much as you like. \hilite{You use it, you own it:} you
   must be able to explain every line of code and text you submit, including
   what an AI tool writes for you. Submit your own work, and do not share code
   or solutions.
 
-  \vspace{0.95em}
-  \textbf{\ink{Checks and submission.}} Run the checker, then read
-  \texttt{results/Report.md}:
+  \vspace{0.7em}
+  \textbf{\ink{Checks and submission.}} Run the checker, which writes
+  \texttt{results/Report.md} and \texttt{MANIFEST.txt}:
 
   \vspace{0.3em}
   \hspace*{1.5em}\texttt{julia -{}-startup-file=no -{}-project=. check\_submission.jl}
 
   \vspace{0.5em}
-  When the file \texttt{MANIFEST.txt} contains the line \texttt{Ready: true}, ZIP
+  When \texttt{MANIFEST.txt} contains the line \texttt{Ready: true}, ZIP
   the whole practicum folder, including \texttt{results/} and
   \texttt{MANIFEST.txt}.
 \end{frame}
