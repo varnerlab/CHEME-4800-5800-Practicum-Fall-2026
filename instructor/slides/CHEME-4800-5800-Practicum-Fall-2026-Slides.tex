@@ -13,13 +13,10 @@
 \vntitlepage
 
 \begin{frame}{A Model Generation System}
-  A synthetic biology startup produces gene-expression circuits in cell-free
-  reactions. The design team wants to show a client how feedback changes the
-  signal from a fluorescent reporter. Write a
-  \textbf{\ink{model generation system}} that reads a circuit and its
-  parameters, generates the Julia code for the control variables (the
-  probability that each gene's promoter can transcribe), and simulates the
-  circuit.
+  A synthetic biology startup wants to show a client how feedback changes the
+  signal from a fluorescent reporter in a cell-free gene circuit. Write a
+  \textbf{\ink{model generation system}} that turns a circuit file into Julia
+  code and simulates the circuit.
 
   \vspace{0.35em}
   \begin{itemize}\setlength{\itemsep}{0.25em}
@@ -55,7 +52,8 @@
 \begin{frame}{Zero-Order Hold}
   The balances of all mRNAs and proteins can be written exactly in state-space
   form. Over each time step, the zero-order hold keeps the state matrix and the
-  control variables at their values at the start of the step.
+  control variables (the probability that each gene's promoter can transcribe)
+  at their values at the start of the step.
 
   \vspace{0.85em}
   \textbf{\ink{Compare with Tsit5.}} Once every check passes, the checker runs
