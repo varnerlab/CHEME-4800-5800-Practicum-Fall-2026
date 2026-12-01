@@ -3,7 +3,8 @@
 /build/
 .DS_Store
 
-# Instructor files stay on this machine; only the release notes and the Canvas description are public.
+# Instructor files stay on this machine; only the release notes, the Canvas description, and the slides are public.
 /instructor/*
 !/instructor/release-notes.md
 !/instructor/canvas-assignment-description.html
+!/instructor/slides/
