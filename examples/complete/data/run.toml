@@ -1,0 +1,7 @@
+# Duration and solver steps in hours.
+duration = 6.0
+step = 0.025
+comparison_steps = [0.025, 0.05, 0.125]
+
+# An empty table starts every mRNA and protein concentration at zero.
+[initial]

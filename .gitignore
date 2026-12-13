@@ -1,6 +1,7 @@
 /results/
 /MANIFEST.txt
 /build/
+/dist/
 .DS_Store
 
 # Instructor files stay on this machine; only the release notes, the Canvas description, and the slides are public.

@@ -1,0 +1,17 @@
+genes = ["A", "B", "G"]
+reporter = "G"
+
+[[edges]]
+source = "A"
+target = "B"
+effect = "activates"
+
+[[edges]]
+source = "B"
+target = "G"
+effect = "activates"
+
+[[edges]]
+source = "B"
+target = "A"
+effect = "represses"

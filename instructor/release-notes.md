@@ -25,3 +25,10 @@ is not included. Use Julia **1.12.7**.
 **Release:** Saturday, November 28, 2026.
 
 **Due:** Saturday, December 19, 2026, at **11:59 PM ET** on Canvas.
+
+## December 13, 2026 — Worked example
+
+The separate worked-example ZIP contains the completed code for both courses,
+a three-gene reporter circuit, synthetic measurements, and a runner that
+prints the results of Parts 1–4. Students may use and adapt the example code
+in their submissions.

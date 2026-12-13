@@ -1,0 +1,7 @@
+Gene A.
+Gene B.
+Gene G.
+Reporter G.
+Protein A activates gene B.
+Protein B activates gene G.
+Gene A is repressed by protein B.

@@ -108,6 +108,8 @@ them from `src/Standard.jl` or `src/Advanced.jl`. Keep the supplied
 docstrings, and document each helper function you add. The TODO comments in
 each function list its steps.
 
+The [worked-example ZIP](https://github.com/varnerlab/CHEME-4800-5800-Practicum-Fall-2026/releases/download/practicum-cheme-4800-5800-2026-examples.1/CHEME-4800-5800-Practicum-Fall-2026-example.zip) shows how to implement the functions in `src/Standard.jl` and `src/Advanced.jl` on a three-gene circuit with reporter G.
+
 ## The input files
 
 The model generation system reads its inputs from the files in the `data/`

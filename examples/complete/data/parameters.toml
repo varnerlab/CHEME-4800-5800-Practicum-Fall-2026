@@ -1,0 +1,70 @@
+# Half-life of translation activity in the example (h).
+translation_half_life = 3.2
+
+# Shared cell-free reaction values from the practicum model notes.
+[parameters]
+temperature = 302.15                            # reaction temperature (K), 29 C
+rnap_concentration = 75.0                       # RNA polymerase (nM), from 0.06-0.075 uM
+ribosome_concentration = 2300.0                 # ribosomes (nM), the study's upper bound of 2.3 uM
+transcription_elongation_rate = 30.0            # RNA polymerase elongation rate (nt/s), from 12-30
+translation_elongation_rate = 2.0               # ribosome elongation rate (aa/s), from 1-2
+transcription_initiation_time_constant = 22.0   # time to start transcription (s), McClure (1980)
+translation_initiation_time_constant = 1.5      # time to start translation (s), fitted in the study
+transcription_saturation_constant = 36.0        # K_X (nM), from 0.036 uM
+translation_saturation_constant = 483130.0      # K_L (nM), from the fitted 483.13 uM
+average_polysome_number = 10.0                  # ribosomes on each transcript, fitted in the study
+characteristic_length_of_gene_in_nt = 1000.0    # characteristic gene length (nt), a typical bacterial gene
+characteristic_length_of_protein_in_aa = 330.0  # characteristic protein length (aa), a typical bacterial protein
+
+# Concentrations are in nM, gene lengths in nt, protein lengths in aa,
+# Gibbs energies in kJ/mol, and decay constants in inverse hours.
+[genes.A]
+gene_concentration = 4.2
+length_of_gene_in_nt = 909.0
+length_of_protein_in_aa = 286.0
+leak_dG = 0.8
+mrna_decay = 3.4
+protein_decay = 0.64
+
+[genes.B]
+gene_concentration = 3.8
+length_of_gene_in_nt = 873.0
+length_of_protein_in_aa = 269.0
+leak_dG = 6.3
+mrna_decay = 3.6
+protein_decay = 0.82
+
+[genes.G]
+gene_concentration = 4.6
+length_of_gene_in_nt = 756.0
+length_of_protein_in_aa = 228.0
+leak_dG = 6.7
+mrna_decay = 4.1
+protein_decay = 0.92
+
+# Each bound state has a Gibbs energy dG, a half-binding level K (nM),
+# and a dimensionless binding order n.
+[[edges]]
+source = "A"
+target = "B"
+effect = "activates"
+dG = -4.2
+K = 3600.0
+n = 1.6
+
+[[edges]]
+source = "B"
+target = "G"
+effect = "activates"
+dG = -4.8
+K = 6100.0
+n = 1.8
+
+# Part 3 starts the fit at the dG and K of this feedback edge.
+[[edges]]
+source = "B"
+target = "A"
+effect = "represses"
+dG = -2.4
+K = 5600.0
+n = 1.4
