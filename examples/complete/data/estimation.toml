@@ -1,8 +1,8 @@
 [annealing]
-initial_temperature = 0.08
-final_temperature = 0.00002
+initial_temperature = 0.001
+final_temperature = 1.0e-7
 cooling_factor = 0.82
-candidates = 12
+candidates = 24
 step_size = 0.38
 seed = 27
 
@@ -11,7 +11,7 @@ seed = 27
 source = "B"
 target = "A"
 effect = "represses"
-dG_lower = -13.0
+dG_lower = -22.0
 dG_upper = -1.2
 K_lower = 200.0
 K_upper = 9000.0

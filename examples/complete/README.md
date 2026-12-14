@@ -31,10 +31,21 @@ julia --startup-file=no --project=. runexample.jl
    The full reporter trajectory at the run-file step is in `results/reporter.csv`.
 3. **Fit the feedback edge.** The terminal gives the starting and fitted
    values of the Gibbs energy and half-binding level for B repressing A,
-   with the loss at each pair of values.
+   with the loss at each pair of values and the percentage reduction from
+   the starting guess. The loss is the sum of the squared reporter errors
+   after dividing each error by the largest measurement. The default guess
+   assumes strong repression of A by B. At 3 h the reporter prediction rises
+   from about 13,400 nM before fitting to 19,900 nM after fitting. The
+   measured concentration at that time is 20,171 nM.
 4. **Compile from text (CHEME 5800).** The terminal shows how a statement
    splits into tokens, the record for each statement, and the circuit TOML
    saved in `results/Circuit.toml`. The ZIP sets `TRACK.txt` to `5800` so
    the example runs all four parts.
 
 The [input file guide](data/README.md) identifies the files behind each part.
+
+To see how the starting guess affects the fit, try weaker initial repression.
+In the B-represses-A edge at the end of `data/parameters.toml`, set `dG = -2.4`
+and `K = 5600.0`, then run `julia --startup-file=no --project=. runexample.jl`
+again. Compare the starting and fitted losses from both runs. Each run fits
+the same 24 measurements.

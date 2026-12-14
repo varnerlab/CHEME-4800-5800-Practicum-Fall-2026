@@ -60,11 +60,11 @@ dG = -4.8
 K = 6100.0
 n = 1.8
 
-# Part 3 starts the fit at the dG and K of this feedback edge.
+# Part 3 starts with strong repression so the initial circuit underpredicts reporter G.
 [[edges]]
 source = "B"
 target = "A"
 effect = "represses"
-dG = -2.4
-K = 5600.0
+dG = -20.0
+K = 250.0
 n = 1.4
