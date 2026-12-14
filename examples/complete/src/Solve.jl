@@ -3,15 +3,6 @@
 # ----------------------------------------------------------------------------
 
 """
-    _solve(problem, algorithm)
-
-The public `solve(...)` function calls the method for the supplied problem
-and algorithm. This file defines the Tsit5 method. The zero-order hold and
-simulated annealing methods in `Standard.jl` extend the same function.
-"""
-function _solve end
-
-"""
     problem_balances!(dx::AbstractVector, x::AbstractVector,
                       problem::MyCircuitProblemModel, t::Real) -> Nothing
 

@@ -38,31 +38,26 @@ a string, or raise an `ArgumentError` identifying the field in `location`.
 """
 function read_name(value::Any, location::AbstractString)::String
 
-    # A name must be text before we can check its characters -
-    if !(value isa AbstractString)
+    # Require a nonempty string so there is a first character to check -
+    if !(value isa AbstractString) || isempty(value)
         throw(ArgumentError("$location needs a name beginning with a letter"));
     end
 
-    # An empty name fails before there is a first character to inspect -
-    valid = !isempty(value);
+    # Read the first character of the supplied name -
+    initial::Char = first(value);
 
-    # Require the first character to be an ASCII letter -
-    if valid
-        valid = isascii(first(value)) && isletter(first(value)); # digits and underscores are allowed only after the first letter
+    # A digit or underscore can occur only after the first letter -
+    if !(isascii(initial) && isletter(initial))
+        throw(ArgumentError("$location needs a name beginning with a letter"));
     end
 
-    # Scan the whole name for characters the circuit grammar allows -
+    # Reject the name at the first character outside the circuit alphabet -
     for c ∈ value
 
-        # Reject a character unless it is an ASCII letter, digit, or underscore -
+        # The grammar accepts ASCII letters, digits, and underscores -
         if !(isascii(c) && (isletter(c) || isdigit(c) || c == '_')) # isletter alone would also accept letters such as β
-            valid = false;
+            throw(ArgumentError("$location contains the invalid name character '$c'"));
         end
-    end
-
-    # Report which input field supplied the invalid name -
-    if !valid
-        throw(ArgumentError("$location needs a name beginning with a letter"));
     end
 
     # Keep the original capitalization when the builder looks up this name -
@@ -89,31 +84,22 @@ function read_number(
     positive::Bool=false,
 )::Float64
 
+    # Read the parameter from its TOML record -
     value = required(table, key, location);
-
-    # A value must pass every numerical check before the builder can use it -
-    valid = true;
 
     # Require a real number from the TOML record -
     if !(value isa Real) || value isa Bool # Julia's Bool is a subtype of Real
-        valid = false;
-
-    # Reject infinity and NaN before checking the bounds -
-    elseif !isfinite(value)
-        valid = false;
-
-    # Reject values below the lower bound or above the upper bound -
-    elseif value < lower || value > upper
-        valid = false;
-
-    # For a strictly positive parameter, also exclude zero and negative values -
-    elseif positive && value <= 0
-        valid = false;
+        throw(ArgumentError("$location has an invalid $key: expected a number"));
     end
 
-    # Identify the rejected parameter and its TOML record -
-    if !valid
-        throw(ArgumentError("$location has an invalid $key"));
+    # Each parameter must be finite and within the bounds supplied by its caller -
+    if !isfinite(value) || value < lower || value > upper
+        throw(ArgumentError("$location has an invalid $key: expected a finite number between $lower and $upper"));
+    end
+
+    # Binding concentrations and other strictly positive parameters also exclude zero -
+    if positive && value <= 0
+        throw(ArgumentError("$location has an invalid $key: expected a positive number"));
     end
 
     return Float64(value);

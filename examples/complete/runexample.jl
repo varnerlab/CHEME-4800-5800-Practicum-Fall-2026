@@ -152,11 +152,13 @@ end
 
 """
     show_solver_comparison(assignment::Module, problem::MyCircuitProblemModel,
-                           reference_step::Float64, comparison_steps::Vector{Float64}) -> Nothing
+                           starting::MyReporterTrajectoryModel, reference_step::Float64,
+                           comparison_steps::Vector{Float64}) -> Nothing
 
 Compare predicted reporter concentrations (nM) at times sampled by both
-solvers. Run Tsit5 once with the reference step (h). For each zero-order hold
-step, print the largest absolute concentration difference at a shared time.
+solvers. The starting trajectory already contains the zero-order hold prediction
+at the reference step (h). Run Tsit5 at that step, then report the largest
+absolute difference at a shared time for each requested zero-order hold step.
 
 For example, if Tsit5 samples every 0.025 h, its first three samples are at
 0, 0.025, and 0.050 h. A zero-order hold sample at 0.050 h can be compared
@@ -165,6 +167,7 @@ with Tsit5 sample 3. A sample at 0.040 h has no Tsit5 sample at the same time.
 function show_solver_comparison(
     assignment::Module,
     problem::MyCircuitProblemModel,
+    starting::MyReporterTrajectoryModel,
     reference_step::Float64,
     comparison_steps::Vector{Float64},
 )::Nothing
@@ -175,10 +178,19 @@ function show_solver_comparison(
     reference = simulate_reporter(problem, tsit5);
     println("Zero-order hold step (h)\tLargest difference from Tsit5 at shared sample times (nM)")
 
-    # Run the zero-order hold once at each requested step size -
+    # Compare the starting trajectory or a trajectory computed at another step size -
     for step ∈ comparison_steps
-        hold = assignment.MyZeroOrderHoldAlgorithm(step);
-        comparison = simulate_reporter(problem, hold);
+
+        # The starting simulation used reference_step. Reuse those concentrations when the steps agree -
+        comparison::MyReporterTrajectoryModel = starting;
+
+        # A different step changes when the zero-order hold updates the concentrations -
+        if step != reference_step
+            hold::AbstractSimulationAlgorithm = assignment.MyZeroOrderHoldAlgorithm(step);
+            comparison = simulate_reporter(problem, hold);
+        end
+
+        # Accumulate the maximum reporter difference for this step size -
         largest = 0.0; # largest absolute difference (nM) for this step size
 
         # Find the largest reporter difference among samples shared with Tsit5 -
@@ -282,7 +294,7 @@ function show_simulation(
 
     # Compare each requested zero-order hold step with Tsit5 at the run-file step -
     comparison_steps::Vector{Float64} = run_settings["comparison_steps"]; # zero-order hold step sizes (h)
-    show_solver_comparison(assignment, problem, step, comparison_steps)
+    show_solver_comparison(assignment, problem, starting, step, comparison_steps)
 
     return starting
 end
@@ -307,12 +319,15 @@ function show_fit_comparison(
     before::Vector{Float64} = zeros(count);
     after::Vector{Float64} = zeros(count);
 
-    # Both trajectories start at zero hours and use the same step as the loss calculation -
-    for i ∈ eachindex(estimation.times)
-        t::Float64 = estimation.times[i]; # time in measurement row i (h)
+    # Visit the same measurement rows as the loss function, including the first observation -
+    measurement_rows::Vector{Int} = range(1, stop=count) |> collect;
+
+    # Read each trajectory at the simulation sample that corresponds to this measurement time -
+    for row ∈ measurement_rows
+        t::Float64 = estimation.times[row]; # elapsed time (h) in this measurement row
         sample::Int = 1 + round(Int, t / estimation.step); # sample 1 is at 0 h
-        before[i] = starting.reporter[sample]; # prediction at t with the input parameters (nM)
-        after[i] = fitted.reporter[sample]; # prediction at t with the fitted parameters (nM)
+        before[row] = starting.reporter[sample]; # prediction at t with the input parameters (nM)
+        after[row] = fitted.reporter[sample]; # prediction at t with the fitted parameters (nM)
     end
 
     # Keep times, predictions and observations side by side so students can plot both curves against the data -
@@ -460,23 +475,23 @@ function show_parser(
         if isempty(line)
             continue
         end
-        location = "$text_file:$number"
 
-        # Display the tokens of the first statement in the order they leave the queue -
+        # Convert this sentence to the queue that the parser will consume -
+        location::String = "$text_file:$number";
+        tokens::MyQueue{MyToken} = assignment.tokenize(line, location);
+
+        # Show the first statement's tokens in reading order before the parser removes them -
         if isempty(records)
             println("Tokens for ", line)
             println("Kind\tText")
-            tokens = assignment.tokenize(line, location)
 
-            # Print the first statement's tokens in the order the parser reads them -
-            while !isempty(tokens)
-                token = popfirst!(tokens)
+            # The queue stores the next unread token first in its items vector -
+            for token ∈ tokens.items
                 println(token.kind, "\t", token.text)
             end
         end
 
-        # Displaying the first line emptied its queue. Tokenize each line here for the parser -
-        tokens = assignment.tokenize(line, location)
+        # Parse this queue and keep the record alongside its source sentence -
         record = assignment.parsestatement(tokens, start, table, location)
         push!(records, "$line  $record")
     end

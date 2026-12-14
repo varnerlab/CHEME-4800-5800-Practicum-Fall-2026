@@ -311,7 +311,6 @@ function build(
 )::MyCellFreeCircuitModel
 
     # initialize -
-    names = String[]; # list of gene names in declaration order, validated and read from the circuit TOML file
     index = Dict{String,Int}(); # map gene names to their indices
     genes = MyGeneModel[]; # list of built gene models in declaration order
     edge_parameters = Dict{Tuple{String,String,String},Any}(); # parameter rows keyed by source, target, and effect
@@ -330,14 +329,9 @@ function build(
         throw(ArgumentError("genes must be a nonempty array"))
     end
 
-    # Validate each name before using the name as a dictionary key -
-    for position ∈ eachindex(labels)
-        push!(names, read_name(labels[position], "gene $position")) # entry at this position in the circuit file's genes array, before name validation
-    end
-
-    # Assign every gene index before resolving the reporter and the edges -
-    for position ∈ eachindex(names)
-        name = names[position] # validated gene name at this declaration position, e.g., "B" at position 2 in the example
+    # Give each valid gene name its position in the TOML declaration, e.g., index["B"] = 2 -
+    for (position, label) ∈ enumerate(labels)
+        name::String = read_name(label, "gene $position"); # reject an invalid name before using it as a key
 
         # Reject duplicate names so each gene has exactly one index -
         if haskey(index, name)
@@ -362,8 +356,8 @@ function build(
     # Read the parameter tables keyed by gene name -
     gene_parameters = required(parameters, "genes", "parameter file")
 
-    # Build one gene model from each declared gene's parameters -
-    for name ∈ names
+    # Build each gene in the same declaration order as its index -
+    for name ∈ labels
 
         # Read the lengths used to compute transcription and translation limits -
         values = required(gene_parameters, name, "gene parameters")
@@ -571,27 +565,21 @@ function generate(circuit::MyCellFreeCircuitModel)::String
 
     # initialize -
     gene_count = length(circuit.genes); # number of mRNAs and number of proteins
-    labels = String[]; # state names in the order used by the solver
-    quoted = String[]; # the same names in quotes for the generated Julia vector
+    quoted_labels::Vector{String} = String[]; # each entry includes the quotes needed in GeneratedModel.jl
     lines = String[]; # one entry per line of GeneratedModel.jl
 
     # The first block of the state vector contains one mRNA per gene -
     for gene ∈ circuit.genes
-        push!(labels, "m_" * gene.name)
+        push!(quoted_labels, "\"m_$(gene.name)\""); # for gene A, write "m_A" into the generated source
     end
 
     # Append the protein block in the same gene order -
     for gene ∈ circuit.genes
-        push!(labels, "p_" * gene.name)
-    end
-
-    # Quote each label so the generated line is a Julia vector of strings -
-    for label ∈ labels
-        push!(quoted, "\"" * label * "\"")
+        push!(quoted_labels, "\"p_$(gene.name)\""); # for gene A, write "p_A" after the mRNA labels
     end
 
     # Write the labels and the reporter protein's position in the second block -
-    push!(lines, "const STATE_LABELS = [" * join(quoted, ", ") * "]")
+    push!(lines, "const STATE_LABELS = [" * join(quoted_labels, ", ") * "]")
     push!(lines, "const REPORTER_INDEX = $(gene_count + circuit.reporter)")
     push!(lines, "")
 
@@ -617,10 +605,9 @@ function generate(circuit::MyCellFreeCircuitModel)::String
     # Close the generated function and join the lines into a single source string -
     push!(lines, "    return nothing")
     push!(lines, "end")
-    push!(lines, "")
+    push!(lines, ""); # the last empty entry gives the file its final newline
 
-
-    return join(lines, "\n") # join the lines into a single source string, with a newline after each line
+    return join(lines, "\n") # place one newline between consecutive entries
 end
 
 """
@@ -879,12 +866,16 @@ function loss(estimation::MyEstimationProblemModel, trial_parameters::AbstractVe
     mbig::Float64 = maximum(estimation.measurements); # largest observed reporter concentration (nM)
     total_loss = 0.0;
 
+    # Number the observations in the measurement file. Row 1 is the first sample (0.25 h in the supplied data) -
+    number_of_measurements::Int = length(estimation.times);
+    measurement_rows::Vector{Int} = range(1, stop=number_of_measurements) |> collect;
+
     # Compare the predicted and measured reporter at each measurement time -
-    for i ∈ eachindex(estimation.measurements)
+    for row ∈ measurement_rows
 
         # experimental data for this measurement row -
-        measured_time::Float64 = estimation.times[i]; # elapsed time (h) in measurement row i
-        measured::Float64 = estimation.measurements[i]; # observed reporter concentration (nM) in that row
+        measured_time::Float64 = estimation.times[row]; # elapsed time (h) in this measurement row
+        measured::Float64 = estimation.measurements[row]; # observed reporter concentration (nM) in the same row
 
         # Measurement times fall on simulation steps. For example, at a step of
         # 0.025 h, the measurement at 0.25 h comes after 10 steps, in column 11.
@@ -898,5 +889,5 @@ function loss(estimation::MyEstimationProblemModel, trial_parameters::AbstractVe
         total_loss = total_loss + scaled_error^2;
     end
 
-    return total_loss
+    return total_loss # return the sum of squared scaled errors for this trial parameter pair
 end

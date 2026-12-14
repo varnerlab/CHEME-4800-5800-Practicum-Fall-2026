@@ -58,23 +58,51 @@ and `K = 5600.0`, then run `julia --startup-file=no --project=. runexample.jl`
 again. Compare the starting and fitted losses from both runs. Each run fits
 the same 24 measurements.
 
-## Follow the code
+## How the code connects the circuit to the measurements
 
-- **Load the course code.** The [loader](Include.jl) reads the course number and
-  loads the worked methods. The [package module](src/CellFreeCircuitCompiler.jl)
-  lists the types and functions those methods use.
-- **Build the simulation.** The `compile_circuit(...)` function in
-  [Workflow.jl](src/Workflow.jl) reads the circuit, writes `GeneratedModel.jl`,
-  and loads its controls. [Types.jl](src/Types.jl) defines the fields of the
-  resulting models. [Factory.jl](src/Factory.jl) shows how the builders populate them.
-- **Follow a rate into the solver.** [Compute.jl](src/Compute.jl) calculates
-  the transcription limit and the terms in the translation rate.
-  [Standard.jl](src/Standard.jl) uses them to fill the matrices. [Solve.jl](src/Solve.jl)
-  shows how Tsit5 uses the matrices and promoter activities to advance the concentrations.
-- **Trace a sentence through the parser.** [StacksQueues.jl](src/StacksQueues.jl)
-  shows the queue of tokens for `Gene A.` and the stack of expected grammar symbols.
-  [Advanced.jl](src/Advanced.jl) uses them to check the sentence and return a gene record.
+Start at the comment **Run the worked example** near the bottom of [runexample.jl](runexample.jl).
+How can measurements of protein G tell us how strongly B represses A? Protein A
+activates gene B, and protein B activates gene G. Changing how strongly B represses
+A changes how much B is available to activate G. We can test a proposed strength
+of repression by comparing the predicted G concentrations with the measurements.
 
-The A/B/G example prints its results from [runexample.jl](runexample.jl). The
-separate [Reporting.jl](src/Reporting.jl) file shows how the full practicum
-plots its baseline and feedback circuits and writes their comparison to a report.
+1. **Build the circuit that Julia will simulate.** Follow the call to
+   `compile_circuit(...)` into [Workflow.jl](src/Workflow.jl). It calls
+   `build(...)` to combine the wiring with the gene and binding parameters.
+   Then `generate(...)` turns each gene's wiring into Julia code. For example,
+   the generated `controls!(...)` function uses the concentration of protein B
+   to calculate how active gene A's promoter is. The `compile_circuit(...)`
+   function returns `problem`, which holds the circuit, the initial concentrations,
+   and the functions the solver needs.
+
+2. **Predict the reporter with the starting parameters.** The script passes
+   `problem` to `show_simulation(...)`. Inside `simulate_reporter(...)`, look for
+   `times, states = solve(problem, algorithm)`. At each time step, the zero-order hold solver
+   uses promoter activities to calculate mRNA production and the current mRNA
+   concentrations to calculate protein production. It accounts for decay and
+   advances all six concentrations. The solver returns the sample times and a
+   matrix with one column per time. In this circuit, row 6 is protein G.
+   The script keeps the times and that row together as `starting` for the fit.
+
+3. **Fit the feedback by running the same simulation with different parameters.**
+   In `show_fit(...)`, the `estimation_problem(...)` function pairs `problem`
+   with the measured G concentrations and identifies the B-to-A interaction.
+   Calling `solve(estimation, algorithm)` starts the parameter search. For
+   each proposed pair of binding parameters (`dG` and `K`), the `loss(...)`
+   function updates a copy of the circuit. Inside `loss(...)`, the line
+   `time, model = solve(trial, algorithm)` gives the concentrations for that pair.
+   With the supplied step of 0.025 h, `model[6, 11]` is the predicted G
+   concentration to compare with the first measurement at 0.25 h. The loss
+   function adds up the squared, scaled errors at all measurement times.
+   The search keeps the pair with the smallest total it finds.
+   The script simulates that pair once more so you can compare the starting
+   prediction, fitted prediction, and measurement side by side in `results/fit.csv`.
+   Both the zero-order hold calculation and the loss function are in [Standard.jl](src/Standard.jl).
+
+4. **Translate a sentence into the same wiring (CHEME 5800).** After the fit,
+   `show_parser(...)` reads sentences such as `Gene A is repressed by protein B.`
+   The `tokenize(...)` function separates the words and period. The
+   `parsestatement(...)` function uses the grammar to identify B as the source,
+   A as the target, and `represses` as the effect. The `normalize(...)` function
+   translates the whole circuit into the TOML format that `build(...)` reads
+   in Part 1. These three functions are in [Advanced.jl](src/Advanced.jl).
