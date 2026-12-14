@@ -1,6 +1,11 @@
-# Duration and solver steps in hours.
+# Elapsed time at the end of the simulation (h).
 duration = 6.0
+
+# The duration and every measurement time must be whole multiples of this step (h).
+# For the supplied data, 0.05 h reaches both 0.25 h and 6 h. A step of 0.1 h skips 0.25 h.
 step = 0.025
+
+# Each step below must divide the duration. These runs compare solvers at shared sample times.
 comparison_steps = [0.025, 0.05, 0.125]
 
 # An empty table starts every mRNA and protein concentration at zero.

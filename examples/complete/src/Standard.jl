@@ -46,6 +46,7 @@ Return the key that orders edges by target, source, and effect.
 The target index, source index, and effect, in that order.
 """
 function edge_sort_key(edge::MyRegulatoryEdgeModel)::Tuple{Int,Int,String}
+
     # Compare target indices first, then source indices, then effects -
     return (edge.target, edge.source, edge.effect)
 end
@@ -70,14 +71,17 @@ gene's protein it binds.
 """
 function promoter_states(circuit::MyCellFreeCircuitModel, target::Int)::Tuple{String,String}
 
-    # initialize -
+    # Start the promoter with its unregulated leak state -
     states = String["(P.genes[$target].leak_weight, true, ())"]; # source for the leak state, active with no protein bound
     names = String["the leak state"]; # state descriptions for the generated comment
 
     # Visit the regulating edges in the same order as their entries in the circuit -
     for position ∈ eachindex(circuit.edges)
-        edge = circuit.edges[position]
+        edge = circuit.edges[position] # one regulatory interaction from the edge vector. Its target identifies the promoter it regulates.
+
+        # Generate a bound promoter state only for an edge that regulates this target -
         if edge.target == target
+
             # Of the protein-bound states, only those with an activator can transcribe -
             active = edge.effect == "activates";
             push!(states,
@@ -85,15 +89,17 @@ function promoter_states(circuit::MyCellFreeCircuitModel, target::Int)::Tuple{St
                 "P.edges[$position].K, P.edges[$position].n),))"
             );
             push!(names,
-                "the state with protein $(circuit.genes[edge.source].name) bound ($(edge.effect))"
+                "the state with protein $(circuit.genes[edge.source].name) bound ($(edge.effect))" # the source index selects the gene model that names this protein
             );
         end
     end
 
-    # A tuple with one entry needs a trailing comma -
+    # Join the promoter states in the order the generated control function expects -
     tuple = "(" * join(states, ", ") * ")"
+
+    # Keep the trailing comma Julia needs for a one-element tuple -
     if length(states) == 1
-        tuple = "(" * states[1] * ",)"
+        tuple = "(" * states[1] * ",)" # (x,) is a tuple even when the leak state is the only entry
     end
 
     # Name the states in the same order in the generated comment -
@@ -108,9 +114,11 @@ Return true if any coordinate of the candidate lies outside its closed interval.
 """
 function outside_bounds(candidate::Vector{Float64}, lower::Vector{Float64}, upper::Vector{Float64})::Bool
 
-    # A single coordinate outside its interval rules out the whole point -
+    # Check each proposed parameter against its own bounds -
     for i ∈ eachindex(candidate)
-        if candidate[i] < lower[i] || candidate[i] > upper[i]
+
+        # Stop at the first coordinate below its lower bound or above its upper bound -
+        if candidate[i] < lower[i] || candidate[i] > upper[i] # the same index selects the proposed parameter and its two bounds
             return true
         end
     end
@@ -171,10 +179,13 @@ function _solve(problem::MyCircuitProblemModel, algorithm::MyZeroOrderHoldAlgori
 
     # Column one holds the initial concentrations at time zero -
     states[:, 1] = problem.initial
+
+    # Advance from column k to column k + 1 by one zero-order hold step -
     for k ∈ 1:count
+
         # Read the state and time at the start of step k -
-        x = states[:, k]
-        t = (k - 1) * step
+        x = states[:, k] # column k of the solution matrix holds all mRNA and protein concentrations (nM) at the start of step k
+        t = (k - 1) * step # column 1 is the initial state at t = 0
         times[k] = t
 
         # Hold the state matrix and the controls at their values at the start of the step -
@@ -220,9 +231,12 @@ function _solve(problem::MyEstimationProblemModel, algorithm::MySimulatedAnneali
     best = copy(current); # save the best point separately because the search can move uphill
     best_loss = current_loss;
 
-    # Try a batch of candidates before lowering the temperature -
+    # Cool the search until the temperature reaches the stopping threshold -
     while T > algorithm.final_temperature
+
+        # Try the configured number of candidate pairs at this temperature -
         for trial ∈ 1:algorithm.candidates
+
             # Compare the candidate's objective value with the current value -
             candidate = draw_candidate(
                 rng, current, algorithm.step_size,
@@ -231,11 +245,15 @@ function _solve(problem::MyEstimationProblemModel, algorithm::MySimulatedAnneali
             candidate_loss = problem.objective(problem, candidate)
             ΔP = candidate_loss - current_loss
 
-            # Accept every downhill move, and an uphill move with probability exp(-ΔP / T) -
+            # Start with the current point unless the proposed move passes the acceptance test -
             accept = false
+
+            # Accept a candidate that lowers the loss or leaves it unchanged -
             if ΔP <= 0.0
                 accept = true
-            elseif rand(rng) < exp(-ΔP / T)
+
+            # Give an uphill candidate a temperature-dependent chance of acceptance -
+            elseif rand(rng) < exp(-ΔP / T) # rand(rng) draws uniformly from [0, 1)
                 accept = true
             end
 
@@ -306,18 +324,22 @@ function build(
 
     # Read the gene names in declaration order -
     labels = required(input, "genes", "circuit") # get the gene names from the circuit TOML file, required() throws an error if the field is missing
+
+    # Require at least one gene before assigning state indices -
     if !(labels isa AbstractVector) || isempty(labels)
         throw(ArgumentError("genes must be a nonempty array"))
     end
 
     # Validate each name before using the name as a dictionary key -
     for position ∈ eachindex(labels)
-        push!(names, read_name(labels[position], "gene $position"))
+        push!(names, read_name(labels[position], "gene $position")) # entry at this position in the circuit file's genes array, before name validation
     end
 
     # Assign every gene index before resolving the reporter and the edges -
     for position ∈ eachindex(names)
-        name = names[position]
+        name = names[position] # validated gene name at this declaration position, e.g., "B" at position 2 in the example
+
+        # Reject duplicate names so each gene has exactly one index -
         if haskey(index, name)
             throw(ArgumentError("Duplicate gene $name"))
         end
@@ -326,6 +348,8 @@ function build(
 
     # Look up the reporter in the completed index of declared genes -
     reporter = read_name(required(input, "reporter", "circuit"), "reporter")
+
+    # Require the reporter to name one of the declared genes -
     if !haskey(index, reporter)
         throw(ArgumentError("Unknown reporter $reporter"))
     end
@@ -335,8 +359,10 @@ function build(
         required(parameters, "parameters", "parameter file") # [parameters] table shared by every gene
     )
 
-    # Build the gene models in declaration order -
+    # Read the parameter tables keyed by gene name -
     gene_parameters = required(parameters, "genes", "parameter file")
+
+    # Build one gene model from each declared gene's parameters -
     for name ∈ names
 
         # Read the lengths used to compute transcription and translation limits -
@@ -375,6 +401,8 @@ function build(
     # Index the edge parameters by source, target, and effect -
     for row ∈ get(parameters, "edges", [])
         key = edge_key(row, "edge parameters")
+
+        # Reject a second parameter record for the same source, target, and effect -
         if haskey(edge_parameters, key)
             throw(ArgumentError("Duplicate edge parameters for $key"))
         end
@@ -384,7 +412,11 @@ function build(
     # Resolve each circuit edge and allow at most one edge per ordered pair of genes -
     for row ∈ get(input, "edges", [])
         source, target, effect = edge_key(row, "circuit edge")
+
+        # Look up both ends of the edge before using their gene indices -
         for name ∈ (source, target)
+
+            # Report the endpoint that the circuit never declared -
             if !haskey(index, name)
                 throw(ArgumentError("Unknown regulator or target $name"))
             end
@@ -392,6 +424,8 @@ function build(
 
         # Reserve this ordered pair so a second edge cannot connect it again -
         pair = (source, target)
+
+        # Reject a second edge with this same direction -
         if pair ∈ seen
             throw(ArgumentError("Duplicate edge $source to $target"))
         end
@@ -399,10 +433,12 @@ function build(
 
         # Look up the parameter row for this particular edge and effect -
         key = (source, target, effect)
+
+        # Require binding parameters for the declared source, target, and effect -
         if !haskey(edge_parameters, key)
             throw(ArgumentError("Missing parameters for edge $key"))
         end
-        values = edge_parameters[key]
+        values = edge_parameters[key] # parameter-file record for this (source, target, effect), containing dG, K, and n
 
         # A Gibbs energy is negative for a state more likely than the empty promoter -
         edge_dG = read_number(values, "dG", "edge $key"; lower=-Inf)
@@ -665,7 +701,7 @@ function statematrix!(A::Matrix{Float64}, x::AbstractVector{Float64}, t::Float64
 
     # Fill the mRNA and protein rows for each gene -
     for j ∈ 1:N
-        gene = circuit.genes[j]
+        gene = circuit.genes[j] # MyGeneModel at declaration position j, used for mRNA row j and protein row N + j of A
 
         # How much protein j does translation produce per hour?
         #   translation rate (nM/h) = w * Vmax_L[j] * x[j] / denominator
@@ -674,9 +710,13 @@ function statematrix!(A::Matrix{Float64}, x::AbstractVector{Float64}, t::Float64
 
         # The other mRNAs compete with mRNA j for the same ribosomes.
         competition = 0.0;
+
+        # Sum the weighted concentrations of mRNAs competing with gene j for ribosomes -
         for i ∈ 1:N
+
+            # Exclude the target because its own mRNA is already in own_mrna_term -
             if i != j
-                competition = competition + constants.coefficients[i] * x[i];
+                competition = competition + constants.coefficients[i] * x[i]; # x[i] is the concentration of the competing mRNA (nM)
             end
         end
 
@@ -797,53 +837,60 @@ function inputmatrix(circuit::MyCellFreeCircuitModel)::Matrix{Float64}
 end
 
 """
-    loss(problem::MyEstimationProblemModel, x::AbstractVector{Float64}) -> Float64
+    loss(estimation::MyEstimationProblemModel, trial_parameters::AbstractVector{Float64}) -> Float64
 
 In this worked experiment, we use synthetic measurements of reporter protein G
 over time to estimate how strongly protein B represses gene A. Protein A
 activates gene B, and protein B activates reporter gene G. Changing the strength
 of the feedback from B to A therefore changes the predicted G concentrations.
 
-One call tests one proposed pair of feedback parameters, `x = [dG, log10(K)]`.
-Here `dG` is the Gibbs energy of A's promoter state with B bound (kJ/mol),
-and `K` is the half-binding concentration of B (nM). The function simulates
-the circuit once and compares predicted G with measured G at each measurement
-time. If `mbig` is the largest measured G concentration, each measurement
-adds `((measured - predicted) / mbig)^2` to the loss.
+The first argument, `estimation`, holds the compiled circuit, the index of the
+edge to change, the integration step, and the reporter measurements and times.
+The second argument, `trial_parameters`, holds one proposed pair
+`[dG, log10(K)]`. Here `dG` is the Gibbs energy of A's promoter state with B
+bound (kJ/mol), and `K` is the half-binding concentration of B (in nM).
+For example, the starting pair is approximately `[-20.0, 2.398]` because
+the supplied parameter file sets `dG = -20.0` and `K = 250.0`.
+
+For each pair, simulate the circuit once and compare predicted G with measured
+G at each measurement time. If `mbig` is the largest measured G concentration,
+each measurement adds `((measured - predicted) / mbig)^2` to the loss.
 
 **In this fit, the loss function is the objective function.** The fitting
-problem stores `loss` as `problem.objective`. Simulated annealing tries
+problem stores `loss` as `estimation.objective`. Simulated annealing tries
 different parameter pairs and keeps the pair with the smallest loss it finds.
 A small loss means the predicted reporter curve passes close to the measured
 concentrations at the sampled times. A loss of zero means every prediction
 matches its measurement exactly.
 """
-function loss(problem::MyEstimationProblemModel, x::AbstractVector{Float64})::Float64
+function loss(estimation::MyEstimationProblemModel, trial_parameters::AbstractVector{Float64})::Float64
 
-    # The optimizer tries many values of x. Give this trial its own circuit so
-    # changing the feedback edge leaves the original circuit ready for the next trial.
-    trial = deepcopy(problem.problem);
-    setedge!(trial.circuit, problem.edge, x); # sets dG to x[1] and K to 10^x[2]
+    # Change the selected edge on a copy. Every trial starts from the same compiled circuit -
+    trial::MyCircuitProblemModel = deepcopy(estimation.problem);
+    setedge!(trial.circuit, estimation.edge, trial_parameters); # store the proposed dG and convert log10(K) back to K in nM
 
     # Run the model once. Column j holds the concentrations at time[j].
-    algorithm = MyZeroOrderHoldAlgorithm(problem.step);
+    algorithm::MyZeroOrderHoldAlgorithm = MyZeroOrderHoldAlgorithm(estimation.step);
     time, model = solve(trial, algorithm);
     reporter_row = trial.reporter; # row of the reporter protein in the model output
     step = time[2] - time[1]; # hours between successive model columns
 
-    # Compare one row of the measurements file at a time -
-    measurement_count = length(problem.measurements);
-    mbig = maximum(problem.measurements); # use the same big concentration (nM) to scale every error
+    # Use the largest measured concentration to scale all reporter errors -
+    mbig::Float64 = maximum(estimation.measurements); # largest observed reporter concentration (nM)
     total_loss = 0.0;
-    for i ∈ 1:measurement_count
-        measured_time = problem.times[i]; # time_h in row i
-        measured = problem.measurements[i]; # reporter_nM in the same row
+
+    # Compare the predicted and measured reporter at each measurement time -
+    for i ∈ eachindex(estimation.measurements)
+
+        # experimental data for this measurement row -
+        measured_time::Float64 = estimation.times[i]; # elapsed time (h) in measurement row i
+        measured::Float64 = estimation.measurements[i]; # observed reporter concentration (nM) in that row
 
         # Measurement times fall on simulation steps. For example, at a step of
         # 0.025 h, the measurement at 0.25 h comes after 10 steps, in column 11.
-        steps_elapsed = round(Int, measured_time / step);
+        steps_elapsed = round(Int, measured_time / step); # how many steps have passed since time zero?
         column = 1 + steps_elapsed; # column 1 holds the initial state at time zero
-        predicted = model[reporter_row, column];
+        predicted = model[reporter_row, column]; # simulated reporter concentration (nM) from its protein row at this measurement time
 
         # Squaring makes both an overprediction and an underprediction add to the loss.
         error_nM = measured - predicted;
